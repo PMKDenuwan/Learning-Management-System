@@ -1,0 +1,168 @@
+Learning Management System -  Setup & Run
+
+Assumes Windows (adjust paths/commands for Mac/Linux). Commands to run in CMD / PowerShell. Project root = folder that contains pom.xml.
+
+0. What they need to have installed first
+
+JDK 17 (Java 17) — set JAVA_HOME to the JDK installation.
+
+Apache Maven — add %M2_HOME%\bin to PATH. Verify with mvn -v.
+
+MySQL Server (and optionally MySQL Workbench).
+
+Optional: an IDE (IntelliJ / VS Code / NetBeans) to edit files.
+
+1. Unzip the project
+
+Unzip the ZIP file somewhere, e.g.:
+D:\Projects\StudentAttendanceManagementSystem-main\
+
+Make sure pom.xml exists in that folder.
+
+2. Create the database sams_db
+
+Option A — MySQL Workbench (GUI)
+
+Open MySQL Workbench → connect.
+
+File → New Query Tab. Run:
+
+CREATE DATABASE IF NOT EXISTS sams_db;
+
+
+Execute (lightning bolt).
+
+Option B — Command line:
+
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS sams_db;"
+
+3. Import schema.sql (creates tables + sample data)
+
+In MySQL Workbench → File → Open SQL Script → select schema.sql from the project.
+
+At the top of the SQL editor add (if not already present):
+
+USE sams_db;
+
+
+Click Execute (All) (lightning bolt).
+
+Refresh Schemas panel and expand sams_db → Tables to verify tables appear.
+
+Quick verification queries (run in Workbench):
+
+SELECT DATABASE();        -- should return sams_db
+SHOW TABLES;              -- list of tables
+DESCRIBE student;         -- sample table structure (replace name as needed)
+SELECT COUNT(*) FROM student; -- should return >0 if sample data included
+SELECT * FROM student LIMIT 10;
+
+
+If Workbench fails, import from terminal:
+
+mysql -u root -p sams_db < "C:\path\to\project\schema.sql"
+
+4. Update Hibernate config with DB credentials
+
+Open:
+
+src/main/resources/hibernate.cfg.xml
+
+
+Change these to match your MySQL user/password and (if needed) port:
+
+<property name="hibernate.connection.url">jdbc:mysql://localhost:3306/sams_db</property>
+<property name="hibernate.connection.username">root</property>
+<property name="hibernate.connection.password">your_mysql_password</property>
+
+
+Save file.
+
+5. Fix a common missing-import compile issue (if present)
+
+If mvn clean install fails with errors like cannot find symbol: class List or Collectors — open:
+
+src/main/java/com/sams/controller/MarkAttendanceController.java
+
+
+and add these imports after the package line:
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+
+Save and continue.
+
+6. Build the project with Maven
+
+Open CMD/PowerShell in project root (where pom.xml is).
+
+In File Explorer, open the folder, click address bar, type cmd → Enter.
+
+Check Maven:
+
+mvn -v
+
+
+Expected: shows Apache Maven and Java version 17.
+
+Run:
+
+mvn clean install
+
+
+Wait until it finishes. Look for BUILD SUCCESS.
+
+If BUILD FAILURE, copy the top error lines and troubleshoot (common causes below).
+
+7. Run the JavaFX application
+
+From the same project folder:
+
+mvn javafx:run
+
+
+If everything is ok, the JavaFX window will open.
+
+If you get “Could not find main class” error:
+
+Open pom.xml and find the javafx-maven-plugin config — ensure <mainClass> points to the actual main class (for example com.sams.MainApp) and that class exists and has public static void main(String[] args).
+
+8. Quick checklist to confirm success
+
+ sams_db exists in MySQL and tables are created.
+
+ hibernate.cfg.xml contains correct DB URL, username, password.
+
+ mvn clean install finishes with BUILD SUCCESS.
+
+ mvn javafx:run opens the application window.
+
+9. Common errors & fixes (copy + paste the error if stuck)
+
+'mvn' is not recognized
+→ Maven not installed or PATH wrong. Re-check PATH and reopen terminal.
+
+JAVA_HOME / wrong Java version
+→ Ensure java -version shows Java 17.
+
+Compilation errors (missing imports)
+→ Add imports for List, Map, Collectors as shown above.
+
+Access denied when running schema.sql
+→ Use a user with proper privileges or run as root.
+
+Foreign key / order errors when running script
+→ Add:
+
+SET FOREIGN_KEY_CHECKS=0;
+USE sams_db;
+-- (script)
+SET FOREIGN_KEY_CHECKS=1;
+
+
+then run the script.
+
+Could not find main class on javafx:run
+→ Fix <mainClass> in pom.xml to match the real main class.
